@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel paint</title>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body x-data="init()" class="bg-[#1d1d1d] min-h-screen flex justify-center items-center p-6">
+
+    <div class="bg-[#2a2a2a] p-6 rounded-xl border-4 border-[#555] shadow-[0_0_20px_#000] max-w-4xl w-full">
+
+        <!-- Title -->
+        <h1 class="text-center text-4xl font-bold text-[#e8e8e8] mb-6 pixel-font tracking-widest">
+            PIXEL ART MAKER
+        </h1>
+
+        <!-- Controls -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 text-sm">
+
+            <div class="flex flex-col gap-1">
+                <label class="text-[#ddd] pixel-font">Brush Color</label>
+                <input type="color" x-model="color" class="w-full h-10 rounded border-2 border-[#444]">
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <label class="text-[#ddd] pixel-font">Background</label>
+                <input type="color" x-model="bgC" class="w-full h-10 rounded border-2 border-[#444]">
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <label class="text-[#ddd] pixel-font">Pixel Size</label>
+                <input type="number" x-model="xS" class="w-full h-10 rounded border-2 border-[#444] px-2">
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <label class="text-[#ddd] pixel-font">Actions</label>
+                <div class="flex gap-2">
+                    <button @click="SetXY()" class="px-3 py-2 bg-[#6aa84f] hover:bg-[#87c367] border-2 border-black text-black pixel-font w-full">
+                        Set
+                    </button>
+                    <button @click="Clear()" class="px-3 py-2 bg-[#cc0000] hover:bg-[#ff3333] border-2 border-black text-white pixel-font w-full">
+                        Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Buttons Row -->
+        <div class="flex gap-4 mb-6 justify-center">
+            <button @click="Switch()" class="px-6 py-3 bg-[#ffe599] border-4 border-black pixel-font text-black hover:bg-[#fff2b3]">
+                <span x-text="bttn"></span>
+            </button>
+
+            <button @click="Download()" class="px-6 py-3 bg-[#76a5af] border-4 border-black pixel-font text-black hover:bg-[#9fc5c9]">
+                Download
+            </button>
+        </div>
+
+        <!-- Canvas -->
+        <div class="flex justify-center">
+            <canvas 
+                x-init="Set()" 
+                class="border-4 border-black bg-white shadow-[0_0_20px_#000] pixel-canvas"
+                width="800" height="800" 
+                x-ref='canvas'
+                @pointerdown="Start($event)"
+                @pointermove="Draw($event)"
+                @pointerup="Stop()"
+                @pointercancel="Stop()"
+            ></canvas>
+        </div>
+
+        <hr>
+        <div class="flex justify-center">
+    <button 
+        @click="readMore = !readMore" 
+        class="px-6 py-3 bg-[#76a5af] border-4 border-black pixel-font text-black 
+               hover:bg-[#9fc5c9]"
+    >
+        <span x-text="readMore ? 'Hide About Me' : 'Show About Me'"></span>
+    </button>
+</div>
+
+        <div x-show="readMore">
+            <hr>
+            <p class="text-[#ddd] pixel-font">This Is a Pixel art paint website Build be mine Quidon Roethof A software dev. To show I know how canvas work. Disclaimer styling was done by I ai because i cann't use tailwind good.</p>
+        </div>
+        <hr>
+        <p class="text-[#ddd] pixel-font">It do not have transpansie yet so maybe in the furture</p>
+        <hr>
+
+    </div>
+
+    <!-- Pixel Font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        .pixel-font { font-family: 'Press Start 2P', sans-serif; }
+        .pixel-canvas { image-rendering: pixelated; }
+    </style>
+
+</body>
+
+
+<script>
+function init(){
+    return {
+        readMore:false,
+        ctx:null,
+        mode:"none",
+        color:"black",
+        bttn:"Erase",
+        bgC:"white",
+        b: false,
+        xS:16,
+        xSize:16,
+        rXSize() {return 800/this.xSize},
+
+        Set(){
+            let c =this.$refs.canvas;
+            this.ctx= c.getContext("2d");
+            this.Clear();
+        },
+
+        Start(e){
+            if(this.mode != "erase" && !this.b){
+                this.mode = "draw";
+            }
+            else{
+                this.mode = "erase";
+            }
+            
+            this.Draw(e);
+        },
+
+        Draw(e){
+            if(this.mode != "none"){
+                this.ctx.beginPath();
+                const rect = this.$refs.canvas.getBoundingClientRect();
+
+                let x = Math.floor((e.clientX - rect.left) / this.rXSize());
+                let y = Math.floor((e.clientY - rect.top) / this.rXSize());
+
+                console.log("px: " + x + ", py: " + y);
+                if(this.mode == "draw"){
+                    this.ctx.fillStyle = this.color;
+                }else if (this.mode == "erase"){
+                    this.ctx.fillStyle = this.bgC;
+                }
+                this.ctx.fillRect(x*this.rXSize(), y * this.rXSize(), this.rXSize(), this.rXSize());
+            }
+        },
+
+        Switch(){
+            if(this.mode == "erase"){
+                this.b = false;
+
+                this.bttn = "Erase"
+            }
+            else {
+                this.b = true;
+
+                this.bttn = "Draw"
+            }
+        },
+
+        Download() {
+          const c = this.$refs.canvas;
+          const link = document.createElement('a');
+          link.download = this.token + '_qr-code.png';
+          link.href = c.toDataURL("image/png");
+          link.click();
+          this.save();
+          
+        },
+
+        Stop(){
+                this.mode = "none";
+        },
+
+        SetXY(){
+            this.xSize = this.xS;
+            this.Clear();
+        },
+
+        Clear(){
+            let c =this.$refs.canvas;
+            this.ctx.clearRect(0,0,c.width, c.height);
+            this.ctx.fillStyle = this.bgC;
+            this.ctx.fillRect(0, 0, c.width, c.height);
+        }
+    }
+}
+</script>
+</html>
+
+                
+   
